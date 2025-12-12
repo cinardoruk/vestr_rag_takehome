@@ -2,3 +2,4 @@ TODO.md
 dev
 data/cnn_dailymail
 .env
+chroma_db
