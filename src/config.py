@@ -38,7 +38,9 @@ class Config:
         if self.chunk_size <= 0:
             raise ValueError(f"chunk_size must be positive, got {self.chunk_size}")
         if self.chunk_overlap < 0:
-            raise ValueError(f"chunk_overlap must be non-negative, got {self.chunk_overlap}")
+            raise ValueError(
+                f"chunk_overlap must be non-negative, got {self.chunk_overlap}"
+            )
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError(
                 f"chunk_overlap ({self.chunk_overlap}) must be less than "
@@ -46,7 +48,7 @@ class Config:
             )
 
     @classmethod
-    def from_env(cls) -> 'Config':
+    def from_env(cls) -> "Config":
         """
         Load configuration from .env file.
 

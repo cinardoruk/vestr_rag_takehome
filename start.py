@@ -13,6 +13,7 @@ from src.config import get_config
 from src.data_loader import load_dataset, get_dataset_info
 from src.chunking import ChunkingConfig, chunk_dataset, get_chunking_stats
 from src.indexing import EmbeddingConfig, create_embeddings, index_chunks
+from src.display import print_header
 
 
 def parse_args():
@@ -51,11 +52,9 @@ def main():
     elif args.test:
         limit = 100
     else:
-        limit = 5000  # Default limit from original code
+        limit = 5000
 
-    print("=" * 60)
-    print("RAG Project - Dataset Indexing")
-    print("=" * 60)
+    print_header("RAG Project - Dataset Indexing")
 
     # Load configuration
     try:
@@ -66,9 +65,7 @@ def main():
         sys.exit(1)
 
     # Display dataset info
-    print("\n" + "=" * 60)
-    print("Dataset Information")
-    print("=" * 60)
+    print_header("Dataset Information")
     try:
         dataset_info = get_dataset_info(config.dataset_path)
         for split_name, info in dataset_info.items():
@@ -80,9 +77,7 @@ def main():
         sys.exit(1)
 
     # Load dataset
-    print("\n" + "=" * 60)
-    print(f"Loading Dataset (limit: {limit:,} articles)")
-    print("=" * 60)
+    print_header(f"Loading Dataset (limit: {limit:,} articles)")
     try:
         dataset = load_dataset(
             config.dataset_path,
@@ -95,9 +90,7 @@ def main():
         sys.exit(1)
 
     # Chunk the dataset
-    print("\n" + "=" * 60)
-    print("Chunking Articles")
-    print("=" * 60)
+    print_header("Chunking Articles")
     try:
         chunking_config = ChunkingConfig(
             chunk_size=config.chunk_size,
@@ -124,9 +117,7 @@ def main():
         sys.exit(1)
 
     # Index into ChromaDB
-    print("\n" + "=" * 60)
-    print("Indexing into ChromaDB")
-    print("=" * 60)
+    print_header("Indexing into ChromaDB")
     try:
         embedding_config = EmbeddingConfig(
             model=config.embedding_model,
@@ -152,9 +143,7 @@ def main():
         print(f"\nError indexing chunks: {e}")
         sys.exit(1)
 
-    print("\n" + "=" * 60)
-    print("Indexing Complete!")
-    print("=" * 60)
+    print_header("Indexing Complete!")
 
 
 if __name__ == "__main__":
