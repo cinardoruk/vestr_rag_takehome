@@ -9,21 +9,7 @@ from pathlib import Path
 from typing import List
 from datasets import Dataset
 from unittest.mock import Mock, MagicMock
-from src.config import Config
 from src.chunking import ChunkingConfig
-
-
-@pytest.fixture
-def test_config():
-    """Provide a test configuration."""
-    return Config(
-        dataset_path="./data/cnn_dailymail",
-        chroma_db_path="./test_chroma_db",
-        chunk_size=800,
-        chunk_overlap=200,
-        embedding_model="nomic-embed-text",
-        ollama_base_url="http://localhost:11434",
-    )
 
 
 @pytest.fixture

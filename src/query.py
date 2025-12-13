@@ -1,5 +1,6 @@
 # args => Namespace(mode='generate', query=None, k=5)
 
+from chromadb.config import Settings
 from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
 
@@ -7,29 +8,30 @@ from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_ollama import ChatOllama
 
-from src.config import get_config
+from src.config import EMBEDDING_MODEL, OLLAMA_BASE_URL, CHROMA_DB_PATH, LLM_MODEL
 
-config = get_config()
+import chromadb.config
+import sys
 
 embedder = OllamaEmbeddings(
-    model=config.embedding_model,
-    base_url=config.ollama_base_url,
+    model=EMBEDDING_MODEL,
+    base_url=OLLAMA_BASE_URL,
 )
 vectorstore = Chroma(
-    persist_directory=config.chroma_db_path,
+    persist_directory=CHROMA_DB_PATH,
     embedding_function=embedder,
 )
 
 
 def query_rag(args):
-    print(f"Querying vector store with {args.query}")
+    print(f"Querying vector store with: \n{args.query}")
 
     if args.query is not None:
         context = get_context_from_chroma(args.query)
 
         llm = ChatOllama(
-            model=config.llm_model,
-            temperature=0.5,  # 0.0 to 1.0 - controls randomness (lower = more focused)
+            model=LLM_MODEL,
+            temperature=0.3,  # 0.0 to 1.0 - controls randomness (lower = more focused)
             # num_predict=128,  # max tokens to generate (lower = faster)
             # top_k=40,  # limits vocabulary selection
             # top_p=0.9,  # nucleus sampling
@@ -41,7 +43,9 @@ def query_rag(args):
         print(query_result)
 
     else:
-        start_interactive_session()
+        # start_interactive_session()
+        print("interactive_session coming soon")
+        sys.exit(0)
 
 
 def get_context_from_chroma(query: str) -> str:

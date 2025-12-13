@@ -4,6 +4,10 @@ RAG Project - Main entry point.
 This script is a RAG CLI application for consuming data into a vector store or using the vector store to enhance a prompt to an llm.
 """
 
+# MUST set this BEFORE any chromadb imports
+import os
+os.environ['ANONYMIZED_TELEMETRY'] = 'False'
+
 import argparse
 
 from src.consumer import consume_data

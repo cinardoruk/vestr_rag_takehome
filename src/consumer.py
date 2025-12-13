@@ -1,7 +1,13 @@
-from src.util import print_header
-from src.config import get_config
 import sys
-
+from src.util import print_header
+from src.config import (
+    DATASET_PATH,
+    CHUNK_SIZE,
+    CHUNK_OVERLAP,
+    EMBEDDING_MODEL,
+    OLLAMA_BASE_URL,
+    CHROMA_DB_PATH,
+)
 from src.data_loader import load_dataset, get_dataset_info
 from src.chunking import ChunkingConfig, chunk_dataset, get_chunking_stats
 from src.indexing import EmbeddingConfig, create_embeddings, index_chunks
@@ -19,18 +25,10 @@ def consume_data(args):
 
     print_header("RAG Project - Dataset Indexing")
 
-    # Load configuration
-    try:
-        config = get_config()
-        config.display()
-    except Exception as e:
-        print(f"Error loading configuration: {e}")
-        sys.exit(1)
-
     # Display dataset info
     print_header("Dataset Information")
     try:
-        dataset_info = get_dataset_info(config.dataset_path)
+        dataset_info = get_dataset_info(DATASET_PATH)
         for split_name, info in dataset_info.items():
             print(f"\n{split_name}:")
             print(f"  Features: {info['features']}")
@@ -43,7 +41,7 @@ def consume_data(args):
     print_header(f"Loading Dataset (limit: {limit:,} articles)")
     try:
         dataset = load_dataset(
-            config.dataset_path,
+            DATASET_PATH,
             split="train",
             limit=limit,
         )
@@ -56,8 +54,8 @@ def consume_data(args):
     print_header("Chunking Articles")
     try:
         chunking_config = ChunkingConfig(
-            chunk_size=config.chunk_size,
-            chunk_overlap=config.chunk_overlap,
+            chunk_size=CHUNK_SIZE,
+            chunk_overlap=CHUNK_OVERLAP,
         )
         print(f"Chunk size: {chunking_config.chunk_size}")
         print(f"Chunk overlap: {chunking_config.chunk_overlap}")
@@ -83,20 +81,20 @@ def consume_data(args):
     print_header("Indexing into ChromaDB")
     try:
         embedding_config = EmbeddingConfig(
-            model=config.embedding_model,
-            base_url=config.ollama_base_url,
+            model=EMBEDDING_MODEL,
+            base_url=OLLAMA_BASE_URL,
         )
         print(f"Embedding model: {embedding_config.model}")
         print(f"Ollama URL: {embedding_config.base_url}")
         print(f"Batch size: {args.batch_size}")
-        print(f"Persist directory: {config.chroma_db_path}")
+        print(f"Persist directory: {CHROMA_DB_PATH}")
 
         embeddings = create_embeddings(embedding_config)
 
         vectorstore = index_chunks(
             chunks=chunks,
             embeddings=embeddings,
-            persist_directory=config.chroma_db_path,
+            persist_directory=CHROMA_DB_PATH,
             batch_size=args.batch_size,
             show_progress=True,
         )
