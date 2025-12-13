@@ -1,17 +1,19 @@
 """
-RAG Project - Main entry point.
+Vestr RAG Assignment - Main entry point.
 
 This script is a RAG CLI application for consuming data into a vector store or using the vector store to enhance a prompt to an llm.
 """
 
 # MUST set this BEFORE any chromadb imports
 import os
-os.environ['ANONYMIZED_TELEMETRY'] = 'False'
+
+os.environ["ANONYMIZED_TELEMETRY"] = "False"
 
 import argparse
 
 from src.consumer import consume_data
 from src.query import query_rag
+from src.validate_environment import validate_environment
 
 
 def parse_args():
@@ -38,6 +40,11 @@ def parse_args():
     generate_parser.add_argument(
         "--k", type=int, default=5, help="Number of chunks to retrieve"
     )
+    # Environment Validation
+    setup_parser = subparsers.add_parser(
+        "setup",
+        help="Validate system environment including ollama, llms, dataset, and python packages.",
+    )
 
     return parser.parse_args()
 
@@ -52,6 +59,8 @@ def main():
         consume_data(args)
     elif args.mode == "generate":
         query_rag(args)
+    elif args.mode == "setup":
+        validate_environment()
 
 
 if __name__ == "__main__":

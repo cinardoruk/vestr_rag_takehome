@@ -1,5 +1,5 @@
 """
-Data loading utilities for the RAG project.
+DatasetDict and Dataset loading utilities.
 
 This module handles loading the CNN/DailyMail dataset from disk.
 """
@@ -21,11 +21,11 @@ def load_dataset(
     limit: Optional[int] = None,
 ) -> Dataset:
     """
-    Load the CNN/DailyMail dataset from disk.
+    Load the CNN/DailyMail DatasetDict from disk.
 
     Args:
         dataset_path: Path to the dataset directory
-        split: Which split to load ('train', 'validation', or 'test')
+        split: Which dataset in the DatasetDict to load ('train', 'validation', or 'test')
         limit: Maximum number of articles to load (None for all)
 
     Returns:
