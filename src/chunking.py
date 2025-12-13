@@ -2,54 +2,11 @@
 This module handles splitting articles into chunks with metadata.
 """
 
-from dataclasses import dataclass
+import src.config as config
+
 from typing import List, Dict, Any
 from datasets import Dataset
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
-
-@dataclass
-class ChunkingConfig:
-    """Configuration for text chunking."""
-
-    chunk_size: int = 800
-    chunk_overlap: int = 200
-    separators: List[str] = None
-
-    def __post_init__(self):
-        """Set default separators if not provided."""
-        if self.separators is None:
-            self.separators = ["\n\n", "\n", ". ", " ", ""]
-
-        # Validate
-        if self.chunk_size <= 0:
-            raise ValueError(f"chunk_size must be positive, got {self.chunk_size}")
-        if self.chunk_overlap < 0:
-            raise ValueError(
-                f"chunk_overlap must be non-negative, got {self.chunk_overlap}"
-            )
-        if self.chunk_overlap >= self.chunk_size:
-            raise ValueError(
-                f"chunk_overlap ({self.chunk_overlap}) must be less than "
-                f"chunk_size ({self.chunk_size})"
-            )
-
-
-def create_text_splitter(config: ChunkingConfig) -> RecursiveCharacterTextSplitter:
-    """
-    Create a RecursiveCharacterTextSplitter from config.
-
-    Args:
-        config: ChunkingConfig object
-
-    Returns:
-        Configured text splitter
-    """
-    return RecursiveCharacterTextSplitter(
-        chunk_size=config.chunk_size,
-        chunk_overlap=config.chunk_overlap,
-        separators=config.separators,
-    )
 
 
 def chunk_article(
@@ -89,21 +46,32 @@ def chunk_article(
 
 def chunk_dataset(
     dataset: Dataset,
-    config: ChunkingConfig,
+    chunk_size: int = 800,
+    chunk_overlap: int = 200,
+    separators: List[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Chunk an entire dataset of articles.
 
     Args:
         dataset: Dataset containing articles
-        config: Chunking configuration
+        chunk_size: Size of each chunk in characters
+        chunk_overlap: Number of characters to overlap between chunks
+        separators: List of separators to use for splitting
 
     Returns:
         List of all chunks from all articles
     """
-    splitter = create_text_splitter(config)
-    all_chunks = []
+    if separators is None:
+        separators = ["\n\n", "\n", ". ", " ", ""]
 
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        separators=separators,
+    )
+
+    all_chunks = []
     for article in dataset:
         article_chunks = chunk_article(article, splitter)
         all_chunks.extend(article_chunks)
@@ -143,3 +111,16 @@ def get_chunking_stats(
         "min_chunk_length": min(chunk_lengths) if chunk_lengths else 0,
         "max_chunk_length": max(chunk_lengths) if chunk_lengths else 0,
     }
+
+
+def print_chunking_stats(stats: Dict):
+    output = f"""
+Chunking Statistics:
+  Total articles: {stats['total_articles']:,}
+  Total chunks: {stats['total_chunks']:,}
+  Avg chunks/article: {stats['avg_chunks_per_article']:.2f}
+  Avg chunk length: {stats['avg_chunk_length']:.0f} chars
+  Min chunk length: {stats['min_chunk_length']} chars
+  Max chunk length: {stats['max_chunk_length']} chars
+"""
+    print(output)

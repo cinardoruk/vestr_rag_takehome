@@ -9,7 +9,8 @@ from src.config import (
     CHROMA_DB_PATH,
 )
 from src.data_loader import load_dataset, get_dataset_info
-from src.chunking import ChunkingConfig, chunk_dataset, get_chunking_stats
+from src.chunking import chunk_dataset, get_chunking_stats, print_chunking_stats
+
 from src.indexing import EmbeddingConfig, create_embeddings, index_chunks
 
 
@@ -53,26 +54,20 @@ def consume_data(args):
     # Chunk the dataset
     print_header("Chunking Articles")
     try:
-        chunking_config = ChunkingConfig(
+        print(f"Chunk size: {CHUNK_SIZE}")
+        print(f"Chunk overlap: {CHUNK_OVERLAP}")
+
+        chunks = chunk_dataset(
+            dataset,
             chunk_size=CHUNK_SIZE,
             chunk_overlap=CHUNK_OVERLAP,
         )
-        print(f"Chunk size: {chunking_config.chunk_size}")
-        print(f"Chunk overlap: {chunking_config.chunk_overlap}")
-        print(f"Separators: {chunking_config.separators}")
-
-        chunks = chunk_dataset(dataset, chunking_config)
         print(f"\nCreated {len(chunks):,} chunks")
 
         # Display statistics
         stats = get_chunking_stats(dataset, chunks)
-        print(f"\nChunking Statistics:")
-        print(f"  Total articles: {stats['total_articles']:,}")
-        print(f"  Total chunks: {stats['total_chunks']:,}")
-        print(f"  Avg chunks/article: {stats['avg_chunks_per_article']:.2f}")
-        print(f"  Avg chunk length: {stats['avg_chunk_length']:.0f} chars")
-        print(f"  Min chunk length: {stats['min_chunk_length']} chars")
-        print(f"  Max chunk length: {stats['max_chunk_length']} chars")
+        print_chunking_stats(stats)
+
     except Exception as e:
         print(f"Error chunking dataset: {e}")
         sys.exit(1)
