@@ -1,110 +1,161 @@
-from datasets import load_from_disk
+"""
+RAG Project - Main entry point.
 
-# chunking
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+This script loads the CNN/DailyMail dataset, chunks it, and indexes it into ChromaDB.
+"""
 
-# embedding and storing into vector db
-from langchain_ollama import OllamaEmbeddings
-from langchain_chroma import Chroma
-from tqdm import tqdm
+import argparse
+import sys
+from pathlib import Path
 
-# grab all the vars from .env
-from dotenv import load_dotenv
-import os
-
-load_dotenv()
-
-
-# load the data
-dataset_dict = load_from_disk("./data/cnn_dailymail")
-# DatasetDict({
-#     train: Dataset({
-#         features: ['article', 'highlights', 'id'],
-#         num_rows: 287113
-#     })
-#     validation: Dataset({
-#         features: ['article', 'highlights', 'id'],
-#         num_rows: 13368
-#     })
-#     test: Dataset({
-#         features: ['article', 'highlights', 'id'],
-#         num_rows: 11490
-#     })
-# })
-
-# we'll use the training Dataset
-# ds = dataset_dict["train"]
-ds = dataset_dict["train"].select(range(5000))
-
-# PROCESS DATA AND STORE IT IN A VECTOR DATABASE
-
-## CHUNKING THE DATA
-
-# this will split text -> paragraph -> sentence -> word. chunk size is number of chars
-# the default delimiter chars are \n\n, \n, " ", ""
-splitter = RecursiveCharacterTextSplitter(
-    chunk_size=int(os.getenv("CHUNK_SIZE", "800")),
-    chunk_overlap=int(os.getenv("CHUNK_OVERLAP", "200")),
-    separators=["\n\n", "\n", ". ", " ", ""],
-)
+# Import our modules
+from src.config import get_config
+from src.data_loader import load_dataset, get_dataset_info
+from src.chunking import ChunkingConfig, chunk_dataset, get_chunking_stats
+from src.indexing import EmbeddingConfig, create_embeddings, index_chunks
 
 
-# a function to do the chunking
-def chunk_article(row, output_list, splitter: RecursiveCharacterTextSplitter):
-    # use the splitter
-    split_text = splitter.split_text(row["article"])
+def parse_args():
+    """Parse command line arguments."""
+    parser = argparse.ArgumentParser(
+        description="Index CNN/DailyMail dataset into ChromaDB for RAG"
+    )
+    parser.add_argument(
+        "--test",
+        action="store_true",
+        help="Test mode: only process 100 articles",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Limit number of articles to process (overrides --test)",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=100,
+        help="Batch size for indexing (default: 100)",
+    )
+    return parser.parse_args()
 
-    for i, chunk in enumerate(split_text):
-        output_list.append(
-            {
-                "text": chunk,
-                "metadata": {
-                    "source": row["id"],
-                    "chunk_id": i,
-                    "highlights": row["highlights"],
-                },
-            }
-        )
 
+def main():
+    """Main execution function."""
+    # Parse arguments
+    args = parse_args()
 
-# a data structure to hold chunks
-chunks = []
-
-for row in ds:
-    chunk_article(row, chunks, splitter)
-
-print(f"dataset rows:{len(ds)}\n chunks:{len(chunks)}")
-
-## EMBEDDING AND STORING THE CHUNKS
-
-print(f"chunks to index: {len(chunks)}")
-
-embeddings = OllamaEmbeddings(
-    model=os.getenv("EMBEDDING_MODEL", "nomic-embed-text"),
-    base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
-)
-
-texts = [c["text"] for c in chunks]
-metadatas = [c["metadata"] for c in chunks]
-
-batch_size = 100
-vectorstore = None
-
-print("Indexing chunks into ChromaDB...")
-for i in tqdm(range(0, len(texts), batch_size)):
-    batch_texts = texts[i : i + batch_size]
-    batch_metadatas = metadatas[i : i + batch_size]
-
-    if vectorstore is None:
-        # create vectorstore with the first batch
-        vectorstore = Chroma.from_texts(
-            texts=batch_texts,
-            embedding=embeddings,
-            metadatas=batch_metadatas,
-            persist_directory="./chroma_db",
-        )
+    # Determine article limit
+    if args.limit is not None:
+        limit = args.limit
+    elif args.test:
+        limit = 100
     else:
-        # add to it
-        vectorstore.add_texts(texts=batch_texts, metadatas=batch_metadatas)
+        limit = 5000  # Default limit from original code
 
-print(f"✓ Indexed {len(chunks)} chunks!")
+    print("=" * 60)
+    print("RAG Project - Dataset Indexing")
+    print("=" * 60)
+
+    # Load configuration
+    try:
+        config = get_config()
+        config.display()
+    except Exception as e:
+        print(f"Error loading configuration: {e}")
+        sys.exit(1)
+
+    # Display dataset info
+    print("\n" + "=" * 60)
+    print("Dataset Information")
+    print("=" * 60)
+    try:
+        dataset_info = get_dataset_info(config.dataset_path)
+        for split_name, info in dataset_info.items():
+            print(f"\n{split_name}:")
+            print(f"  Features: {info['features']}")
+            print(f"  Rows: {info['num_rows']:,}")
+    except Exception as e:
+        print(f"Error loading dataset info: {e}")
+        sys.exit(1)
+
+    # Load dataset
+    print("\n" + "=" * 60)
+    print(f"Loading Dataset (limit: {limit:,} articles)")
+    print("=" * 60)
+    try:
+        dataset = load_dataset(
+            config.dataset_path,
+            split="train",
+            limit=limit,
+        )
+        print(f"Loaded {len(dataset):,} articles")
+    except Exception as e:
+        print(f"Error loading dataset: {e}")
+        sys.exit(1)
+
+    # Chunk the dataset
+    print("\n" + "=" * 60)
+    print("Chunking Articles")
+    print("=" * 60)
+    try:
+        chunking_config = ChunkingConfig(
+            chunk_size=config.chunk_size,
+            chunk_overlap=config.chunk_overlap,
+        )
+        print(f"Chunk size: {chunking_config.chunk_size}")
+        print(f"Chunk overlap: {chunking_config.chunk_overlap}")
+        print(f"Separators: {chunking_config.separators}")
+
+        chunks = chunk_dataset(dataset, chunking_config)
+        print(f"\nCreated {len(chunks):,} chunks")
+
+        # Display statistics
+        stats = get_chunking_stats(dataset, chunks)
+        print(f"\nChunking Statistics:")
+        print(f"  Total articles: {stats['total_articles']:,}")
+        print(f"  Total chunks: {stats['total_chunks']:,}")
+        print(f"  Avg chunks/article: {stats['avg_chunks_per_article']:.2f}")
+        print(f"  Avg chunk length: {stats['avg_chunk_length']:.0f} chars")
+        print(f"  Min chunk length: {stats['min_chunk_length']} chars")
+        print(f"  Max chunk length: {stats['max_chunk_length']} chars")
+    except Exception as e:
+        print(f"Error chunking dataset: {e}")
+        sys.exit(1)
+
+    # Index into ChromaDB
+    print("\n" + "=" * 60)
+    print("Indexing into ChromaDB")
+    print("=" * 60)
+    try:
+        embedding_config = EmbeddingConfig(
+            model=config.embedding_model,
+            base_url=config.ollama_base_url,
+        )
+        print(f"Embedding model: {embedding_config.model}")
+        print(f"Ollama URL: {embedding_config.base_url}")
+        print(f"Batch size: {args.batch_size}")
+        print(f"Persist directory: {config.chroma_db_path}")
+
+        embeddings = create_embeddings(embedding_config)
+
+        vectorstore = index_chunks(
+            chunks=chunks,
+            embeddings=embeddings,
+            persist_directory=config.chroma_db_path,
+            batch_size=args.batch_size,
+            show_progress=True,
+        )
+
+        print(f"\n✓ Successfully indexed {len(chunks):,} chunks!")
+    except Exception as e:
+        print(f"\nError indexing chunks: {e}")
+        sys.exit(1)
+
+    print("\n" + "=" * 60)
+    print("Indexing Complete!")
+    print("=" * 60)
+
+
+if __name__ == "__main__":
+    main()
