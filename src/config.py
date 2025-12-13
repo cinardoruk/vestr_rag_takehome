@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 @dataclass
 class Config:
     """
-    Centralized configuration for RAG system.
+    Centralized configuration for the RAG system.
 
     All settings loaded from .env file with sensible defaults.
     Validates configuration on initialization.

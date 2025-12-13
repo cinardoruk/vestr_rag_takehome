@@ -1,7 +1,7 @@
 """
 RAG Project - Main entry point.
 
-This script loads the CNN/DailyMail dataset, chunks it, and indexes it into ChromaDB.
+This script is a RAG CLI application for consuming data into a vector store or using the vector store to enhance a prompt to an llm.
 """
 
 import argparse
@@ -12,36 +12,29 @@ from src.query import query_rag
 
 def parse_args():
     """Parse command line arguments."""
-    parser = argparse.ArgumentParser(
-        description="Index CNN/DailyMail dataset into ChromaDB for RAG"
+
+    parser = argparse.ArgumentParser(description="a CLI RAG application")
+    subparsers = parser.add_subparsers(dest="mode", required=True)
+
+    # Consume mode
+    consume_parser = subparsers.add_parser(
+        "consume", help="Index data into vector store"
     )
-    parser.add_argument(
-        "--consume",
-        action="consume_mode",
-        help="Chunk, embed, and store data in vector store",
-    )
-    parser.add_argument(
+    consume_parser.add_argument("--test", action="store_true")
+    consume_parser.add_argument("--limit", type=int)
+    consume_parser.add_argument("--batch-size", type=int, default=100)
+
+    # Generate mode
+    generate_parser = subparsers.add_parser("generate", help="Query the RAG system")
+    generate_parser.add_argument(
         "--query",
-        action="query_mode",
-        help="Open",
+        type=str,
+        help="Query text (optional, uses interactive mode if omitted)",
     )
-    parser.add_argument(
-        "--test",
-        action="store_true",
-        help="Test mode: only process 100 articles",
+    generate_parser.add_argument(
+        "--k", type=int, default=5, help="Number of chunks to retrieve"
     )
-    parser.add_argument(
-        "--limit",
-        type=int,
-        default=None,
-        help="Limit number of articles to process (overrides --test)",
-    )
-    parser.add_argument(
-        "--batch-size",
-        type=int,
-        default=100,
-        help="Batch size for indexing (default: 100)",
-    )
+
     return parser.parse_args()
 
 

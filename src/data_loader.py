@@ -11,6 +11,7 @@ from datasets import DatasetDict, Dataset, load_from_disk
 
 class DatasetNotFoundError(Exception):
     """Raised when the dataset cannot be found at the specified path."""
+
     pass
 
 
@@ -45,9 +46,7 @@ def load_dataset(
     try:
         dataset_dict: DatasetDict = load_from_disk(str(path))
     except Exception as e:
-        raise DatasetNotFoundError(
-            f"Failed to load dataset from {dataset_path}: {e}"
-        )
+        raise DatasetNotFoundError(f"Failed to load dataset from {dataset_path}: {e}")
 
     if split not in dataset_dict:
         available_splits = list(dataset_dict.keys())
@@ -86,9 +85,7 @@ def get_dataset_info(dataset_path: str) -> dict:
     try:
         dataset_dict: DatasetDict = load_from_disk(str(path))
     except Exception as e:
-        raise DatasetNotFoundError(
-            f"Failed to load dataset from {dataset_path}: {e}"
-        )
+        raise DatasetNotFoundError(f"Failed to load dataset from {dataset_path}: {e}")
 
     info = {}
     for split_name, split_dataset in dataset_dict.items():

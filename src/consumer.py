@@ -1,5 +1,5 @@
-from util import print_header
-from config import get_config
+from src.util import print_header
+from src.config import get_config
 import sys
 
 from src.data_loader import load_dataset, get_dataset_info
@@ -7,6 +7,7 @@ from src.chunking import ChunkingConfig, chunk_dataset, get_chunking_stats
 from src.indexing import EmbeddingConfig, create_embeddings, index_chunks
 
 
+# args => Namespace(mode='consume', test=False, limit=None, batch_size=100)
 def consume_data(args):
     # Determine article limit
     if args.limit is not None:
