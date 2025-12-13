@@ -1,6 +1,4 @@
 """
-Text chunking utilities for the RAG project.
-
 This module handles splitting articles into chunks with metadata.
 """
 

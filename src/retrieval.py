@@ -26,3 +26,7 @@ vectorstore = Chroma(
 def query_vector_store(query: str) -> List[Document]:
     # create chromadb vectorstore object
     return vectorstore.similarity_search(query=query, k=2, filter=None)
+
+
+def generate_response(llm, query, context):
+    pass

@@ -110,8 +110,7 @@ def load_vectorstore(
 
     if not path.exists():
         raise ValueError(
-            f"Vectorstore not found at {persist_directory}. "
-            f"Please run indexing first."
+            f"Vectorstore not found at {persist_directory}. Please run indexing first."
         )
 
     return Chroma(
@@ -125,7 +124,7 @@ def get_vectorstore_stats(vectorstore: Chroma) -> Dict[str, Any]:
     Get statistics about the vectorstore.
 
     Args:
-        vectorstore: ChromaDB vectorstore
+        vectorstore: langchain-chroma.Chroma ChromaDB vectorstore
 
     Returns:
         Dictionary with statistics
