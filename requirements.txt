@@ -11,5 +11,6 @@ pandas==2.2.0
 numpy==1.26.0
 jupyter
 tqdm
+rank-bm25
 pytest>=7.0.0
 pytest-cov>=4.0.0

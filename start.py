@@ -40,6 +40,13 @@ def parse_args():
     generate_parser.add_argument(
         "--k", type=int, default=5, help="Number of chunks to retrieve"
     )
+    generate_parser.add_argument(
+        "--fusion",
+        type=str,
+        default="rrf",
+        choices=["rrf", "weighted", "vector-only", "bm25-only"],
+        help="Fusion method for hybrid search (default: rrf)",
+    )
     # Environment Validation
     setup_parser = subparsers.add_parser(
         "setup",

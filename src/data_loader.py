@@ -93,10 +93,6 @@ def get_dataset_info(dataset_path: str) -> dict:
 
 def print_dataset_info(dataset_info: Dict):
     for split_name, info in dataset_info.items():
-        print(f"\n{split_name}:")
-        print(f"  Features: {info['features']}")
-        print(f"  Rows: {info['num_rows']:,}")
-
         info = f"""
 {split_name}:
 Features: {info["features"]}

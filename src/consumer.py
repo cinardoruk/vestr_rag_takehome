@@ -12,6 +12,7 @@ from src.config import (
 from src.data_loader import load_dataset, get_dataset_info, print_dataset_info
 from src.chunking import chunk_dataset, get_chunking_stats, print_chunking_stats
 from src.indexing import index_chunks
+from src.bm25_index import BM25Index
 
 
 # args => Namespace(mode='consume', test=False, limit=None, batch_size=100)
@@ -24,7 +25,7 @@ def consume_data(args):
     else:
         limit = 5000
 
-    print_header("RAG Project - Dataset Indexing")
+    print_header("RAG Consume Mode - Dataset Indexing")
 
     # Display dataset info
     print_header("Dataset Information")
@@ -88,9 +89,20 @@ def consume_data(args):
             show_progress=True,
         )
 
-        print(f"\n✓ Successfully indexed {len(chunks):,} chunks!")
+        print(f"\n✓ Successfully indexed {len(chunks):,} chunks into ChromaDB!")
     except Exception as e:
         print(f"\nError indexing chunks: {e}")
+        sys.exit(1)
+
+    # Build BM25 index
+    print_header("Building BM25 Index")
+    try:
+        bm25_index = BM25Index(persist_path="./bm25_index.pkl")
+        bm25_index.index_chunks(chunks, show_progress=True)
+        bm25_index.save()
+        print(f"\n✓ Successfully built BM25 index!")
+    except Exception as e:
+        print(f"\nError building BM25 index: {e}")
         sys.exit(1)
 
     print_header("Indexing Complete!")

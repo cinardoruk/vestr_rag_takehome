@@ -9,6 +9,7 @@ from datasets import Dataset
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 import ollama
+from tqdm import tqdm
 
 
 def generate_keywords(article: str, num_keywords: int = 5) -> str:
@@ -32,16 +33,16 @@ Article: {article_preview}
 Keywords:"""
 
     response = ollama.generate(
-        model="llama3.2",
+        model=config.LLM_MODEL,
         prompt=prompt,
         options={
-            'temperature': 0.3,  # More consistent extraction
-            'num_predict': 50,   # Limit output length
-        }
+            "temperature": 0.3,  # More consistent extraction
+            "num_predict": 50,  # Limit output length
+        },
     )
 
     # Clean response (remove extra whitespace, newlines, etc)
-    keywords = ' '.join(response['response'].strip().split())
+    keywords = " ".join(response["response"].strip().split())
 
     return keywords
 
@@ -112,8 +113,9 @@ def chunk_dataset(
         separators=separators,
     )
 
+    print("Chunking articles...")
     all_chunks = []
-    for article in dataset:
+    for article in tqdm(dataset):
         article_chunks = chunk_article(article, splitter)
         all_chunks.extend(article_chunks)
 

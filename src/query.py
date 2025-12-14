@@ -6,16 +6,38 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_ollama import ChatOllama
 
 from src.config import EMBEDDING_MODEL, OLLAMA_BASE_URL, CHROMA_DB_PATH, LLM_MODEL
+from src.hybrid_search import HybridRetriever
 
 import sys
 
 
-# args => Namespace(mode='generate', query=None, k=5)
+# args => Namespace(mode='generate', query=None, k=5, fusion='rrf')
 def query_rag(args):
-    print(f"Querying vector store with: \n{args.query}")
+    print(f"Querying with: {args.query}\n")
 
     if args.query is not None:
-        context = get_context_from_chroma(args.query, args.k)
+        # Get fusion method from args (default to 'rrf' if not provided)
+        fusion_method = getattr(args, 'fusion', 'rrf')
+
+        print(f"Using hybrid search (fusion: {fusion_method})...")
+
+        # Use hybrid retriever
+        retriever = HybridRetriever(fusion_method=fusion_method)
+        results = retriever.search(args.query, k=args.k)
+
+        # Extract text for context
+        context = "\n\n".join([r['chunk']['text'] for r in results])
+
+        # Show what was retrieved
+        print(f"\nRetrieved {len(results)} chunks:")
+        for i, r in enumerate(results[:3], 1):
+            source = r['chunk']['metadata']['source']
+            chunk_id = r['chunk']['metadata']['chunk_id']
+            print(f"  {i}. Score: {r['score']:.4f} | Source: {source} (chunk {chunk_id})")
+
+        print("\n" + "="*70)
+        print("GENERATING RESPONSE")
+        print("="*70 + "\n")
 
         llm = ChatOllama(
             model=LLM_MODEL,
@@ -29,6 +51,7 @@ def query_rag(args):
         query_result = generate_response(llm, args.query, context)
 
         print(query_result)
+        print("\n" + "="*70)
 
     else:
         # start_interactive_session()
@@ -36,6 +59,7 @@ def query_rag(args):
         sys.exit(0)
 
 
+# k is number of results to return from similarity_search
 def get_context_from_chroma(query: str, k: int) -> str:
     embedder = OllamaEmbeddings(
         model=EMBEDDING_MODEL,
