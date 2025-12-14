@@ -8,6 +8,43 @@ from typing import List, Dict, Any
 from datasets import Dataset
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+import ollama
+
+
+def generate_keywords(article: str, num_keywords: int = 5) -> str:
+    """Generate keywords from article text using LLM.
+
+    Args:
+        article: Full article text
+        num_keywords: Number of keywords to generate
+
+    Returns:
+        Space-separated string of keywords
+    """
+    # Truncate to first 600 chars to save tokens and speed up
+    article_preview = article[:600]
+
+    prompt = f"""Extract exactly {num_keywords} keywords from this article.
+Return ONLY the keywords as space-separated words, nothing else.
+
+Article: {article_preview}
+
+Keywords:"""
+
+    response = ollama.generate(
+        model="llama3.2",
+        prompt=prompt,
+        options={
+            'temperature': 0.3,  # More consistent extraction
+            'num_predict': 50,   # Limit output length
+        }
+    )
+
+    # Clean response (remove extra whitespace, newlines, etc)
+    keywords = ' '.join(response['response'].strip().split())
+
+    return keywords
+
 
 def chunk_article(
     article: Dict[str, Any],
@@ -28,6 +65,9 @@ def chunk_article(
     # Split the article text
     split_text = splitter.split_text(article["article"])
 
+    # create additional metadata about the article using an llm
+    keywords = generate_keywords(article["article"])
+
     # Create chunks with metadata
     for i, chunk_text in enumerate(split_text):
         chunks.append(
@@ -37,6 +77,7 @@ def chunk_article(
                     "source": article["id"],
                     "chunk_id": i,
                     "highlights": article["highlights"],
+                    "keywords": keywords,
                 },
             }
         )
@@ -116,11 +157,11 @@ def get_chunking_stats(
 def print_chunking_stats(stats: Dict):
     output = f"""
 Chunking Statistics:
-  Total articles: {stats['total_articles']:,}
-  Total chunks: {stats['total_chunks']:,}
-  Avg chunks/article: {stats['avg_chunks_per_article']:.2f}
-  Avg chunk length: {stats['avg_chunk_length']:.0f} chars
-  Min chunk length: {stats['min_chunk_length']} chars
-  Max chunk length: {stats['max_chunk_length']} chars
+  Total articles: {stats["total_articles"]:,}
+  Total chunks: {stats["total_chunks"]:,}
+  Avg chunks/article: {stats["avg_chunks_per_article"]:.2f}
+  Avg chunk length: {stats["avg_chunk_length"]:.0f} chars
+  Min chunk length: {stats["min_chunk_length"]} chars
+  Max chunk length: {stats["max_chunk_length"]} chars
 """
     print(output)
