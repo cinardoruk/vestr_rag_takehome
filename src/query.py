@@ -1,6 +1,3 @@
-# args => Namespace(mode='generate', query=None, k=5)
-
-from chromadb.config import Settings
 from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
 
@@ -10,24 +7,15 @@ from langchain_ollama import ChatOllama
 
 from src.config import EMBEDDING_MODEL, OLLAMA_BASE_URL, CHROMA_DB_PATH, LLM_MODEL
 
-import chromadb.config
 import sys
 
-embedder = OllamaEmbeddings(
-    model=EMBEDDING_MODEL,
-    base_url=OLLAMA_BASE_URL,
-)
-vectorstore = Chroma(
-    persist_directory=CHROMA_DB_PATH,
-    embedding_function=embedder,
-)
 
-
+# args => Namespace(mode='generate', query=None, k=5)
 def query_rag(args):
     print(f"Querying vector store with: \n{args.query}")
 
     if args.query is not None:
-        context = get_context_from_chroma(args.query)
+        context = get_context_from_chroma(args.query, args.k)
 
         llm = ChatOllama(
             model=LLM_MODEL,
@@ -48,8 +36,17 @@ def query_rag(args):
         sys.exit(0)
 
 
-def get_context_from_chroma(query: str) -> str:
-    docs = vectorstore.similarity_search(query, k=5)
+def get_context_from_chroma(query: str, k: int) -> str:
+    embedder = OllamaEmbeddings(
+        model=EMBEDDING_MODEL,
+        base_url=OLLAMA_BASE_URL,
+    )
+    vectorstore = Chroma(
+        persist_directory=CHROMA_DB_PATH,
+        embedding_function=embedder,
+    )
+
+    docs = vectorstore.similarity_search(query, k=k)
 
     context = "\n\n".join([doc.page_content for doc in docs])
 
@@ -57,7 +54,6 @@ def get_context_from_chroma(query: str) -> str:
 
 
 def generate_response(llm, query, context):
-    # 4. Generate response
     prompt = PromptTemplate.from_template(
         """Answer the question based on the context below.
 

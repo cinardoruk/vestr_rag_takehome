@@ -5,14 +5,8 @@ This module handles loading the CNN/DailyMail dataset from disk.
 """
 
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Dict
 from datasets import DatasetDict, Dataset, load_from_disk
-
-
-class DatasetNotFoundError(Exception):
-    """Raised when the dataset cannot be found at the specified path."""
-
-    pass
 
 
 def load_dataset(
@@ -32,13 +26,13 @@ def load_dataset(
         Dataset object containing the requested data
 
     Raises:
-        DatasetNotFoundError: If the dataset path doesn't exist
+        FileNotFoundError: If the dataset path doesn't exist
         ValueError: If the split name is invalid
     """
     path = Path(dataset_path)
 
     if not path.exists():
-        raise DatasetNotFoundError(
+        raise FileNotFoundError(
             f"Dataset not found at {dataset_path}. "
             f"Please run getdata.py first to download the dataset."
         )
@@ -46,7 +40,7 @@ def load_dataset(
     try:
         dataset_dict: DatasetDict = load_from_disk(str(path))
     except Exception as e:
-        raise DatasetNotFoundError(f"Failed to load dataset from {dataset_path}: {e}")
+        raise FileNotFoundError(f"Failed to load dataset from {dataset_path}: {e}")
 
     if split not in dataset_dict:
         available_splits = list(dataset_dict.keys())
@@ -75,17 +69,17 @@ def get_dataset_info(dataset_path: str) -> dict:
         Dictionary with dataset information (splits, features, num_rows)
 
     Raises:
-        DatasetNotFoundError: If the dataset path doesn't exist
+        FileNotFoundError: If the dataset path doesn't exist
     """
     path = Path(dataset_path)
 
     if not path.exists():
-        raise DatasetNotFoundError(f"Dataset not found at {dataset_path}")
+        raise FileNotFoundError(f"Dataset not found at {dataset_path}")
 
     try:
         dataset_dict: DatasetDict = load_from_disk(str(path))
     except Exception as e:
-        raise DatasetNotFoundError(f"Failed to load dataset from {dataset_path}: {e}")
+        raise FileNotFoundError(f"Failed to load dataset from {dataset_path}: {e}")
 
     info = {}
     for split_name, split_dataset in dataset_dict.items():
@@ -95,3 +89,17 @@ def get_dataset_info(dataset_path: str) -> dict:
         }
 
     return info
+
+
+def print_dataset_info(dataset_info: Dict):
+    for split_name, info in dataset_info.items():
+        print(f"\n{split_name}:")
+        print(f"  Features: {info['features']}")
+        print(f"  Rows: {info['num_rows']:,}")
+
+        info = f"""
+{split_name}:
+Features: {info["features"]}
+Rows: {info["num_rows"]:,}
+        """
+        print(info)

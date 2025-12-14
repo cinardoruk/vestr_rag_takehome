@@ -7,13 +7,12 @@ from pathlib import Path
 from src.data_loader import (
     load_dataset,
     get_dataset_info,
-    DatasetNotFoundError,
 )
 
 
 def test_load_dataset_nonexistent_path():
     """Test that loading from nonexistent path raises error."""
-    with pytest.raises(DatasetNotFoundError, match="Dataset not found"):
+    with pytest.raises(FileNotFoundError, match="Dataset not found"):
         load_dataset("/nonexistent/path")
 
 
@@ -74,7 +73,7 @@ def test_load_dataset_zero_limit():
 
 def test_get_dataset_info_nonexistent_path():
     """Test that getting info from nonexistent path raises error."""
-    with pytest.raises(DatasetNotFoundError, match="Dataset not found"):
+    with pytest.raises(FileNotFoundError, match="Dataset not found"):
         get_dataset_info("/nonexistent/path")
 
 

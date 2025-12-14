@@ -9,16 +9,6 @@ from pathlib import Path
 from typing import List
 from datasets import Dataset
 from unittest.mock import Mock, MagicMock
-from src.chunking import ChunkingConfig
-
-
-@pytest.fixture
-def chunking_config():
-    """Provide a test chunking configuration."""
-    return ChunkingConfig(
-        chunk_size=100,
-        chunk_overlap=20,
-    )
 
 
 @pytest.fixture

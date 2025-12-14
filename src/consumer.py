@@ -1,4 +1,5 @@
 import sys
+from langchain_ollama import OllamaEmbeddings
 from src.util import print_header
 from src.config import (
     DATASET_PATH,
@@ -8,10 +9,9 @@ from src.config import (
     OLLAMA_BASE_URL,
     CHROMA_DB_PATH,
 )
-from src.data_loader import load_dataset, get_dataset_info
+from src.data_loader import load_dataset, get_dataset_info, print_dataset_info
 from src.chunking import chunk_dataset, get_chunking_stats, print_chunking_stats
-
-from src.indexing import EmbeddingConfig, create_embeddings, index_chunks
+from src.indexing import index_chunks
 
 
 # args => Namespace(mode='consume', test=False, limit=None, batch_size=100)
@@ -30,13 +30,9 @@ def consume_data(args):
     print_header("Dataset Information")
     try:
         dataset_info = get_dataset_info(DATASET_PATH)
-        for split_name, info in dataset_info.items():
-            print(f"\n{split_name}:")
-            print(f"  Features: {info['features']}")
-            print(f"  Rows: {info['num_rows']:,}")
+        print_dataset_info(dataset_info)
     except Exception as e:
-        print(f"Error loading dataset info: {e}")
-        sys.exit(1)
+        print(f"Error getting dataset info: {e}")
 
     # Load dataset
     print_header(f"Loading Dataset (limit: {limit:,} articles)")
@@ -67,7 +63,6 @@ def consume_data(args):
         # Display statistics
         stats = get_chunking_stats(dataset, chunks)
         print_chunking_stats(stats)
-
     except Exception as e:
         print(f"Error chunking dataset: {e}")
         sys.exit(1)
@@ -75,18 +70,17 @@ def consume_data(args):
     # Index into ChromaDB
     print_header("Indexing into ChromaDB")
     try:
-        embedding_config = EmbeddingConfig(
-            model=EMBEDDING_MODEL,
-            base_url=OLLAMA_BASE_URL,
-        )
-        print(f"Embedding model: {embedding_config.model}")
-        print(f"Ollama URL: {embedding_config.base_url}")
+        print(f"Embedding model: {EMBEDDING_MODEL}")
+        print(f"Ollama URL: {OLLAMA_BASE_URL}")
         print(f"Batch size: {args.batch_size}")
         print(f"Persist directory: {CHROMA_DB_PATH}")
 
-        embeddings = create_embeddings(embedding_config)
+        embeddings = OllamaEmbeddings(
+            model=EMBEDDING_MODEL,
+            base_url=OLLAMA_BASE_URL,
+        )
 
-        vectorstore = index_chunks(
+        index_chunks(
             chunks=chunks,
             embeddings=embeddings,
             persist_directory=CHROMA_DB_PATH,
