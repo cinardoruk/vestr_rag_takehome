@@ -19,6 +19,26 @@ A hybrid RAG (Retrieval-Augmented Generation) system combining BM25 keyword sear
 
 ## Setup
 
+### Automated Setup (Recommended)
+
+Run the setup script to automatically install all dependencies:
+
+```bash
+./setup.sh
+```
+
+This will:
+- Install Ollama and uv (if needed)
+- Pull required models
+- Create virtual environment
+- Install Python dependencies
+- Download dataset
+- Validate environment
+
+### Manual Setup
+
+If you prefer manual installation:
+
 ```bash
 # 1. Install and start Ollama
 ollama serve
