@@ -105,7 +105,8 @@ def validate_environment():
     print("\n" + "=" * 50)
     if all(checks.values()):
         print("🎉 All checks passed! Ready to run the project.")
-        print("   Run: python run_demo.py")
+        print("   Consume: python start.py consume --test")
+        print("   Generate: python start.py generate --query \"your question\"")
     else:
         print("⚠️  Please fix the issues above before running.")
         sys.exit(1)

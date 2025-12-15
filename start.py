@@ -1,13 +1,9 @@
 """
 Vestr RAG Assignment - Main entry point.
 
-This script is a RAG CLI application for consuming data into a vector store or using the vector store to enhance a prompt to an llm.
+This script is a RAG CLI application for consuming data into a vector store and BM25 index, or retrieving relevant documents from these to enhance a prompt to an llm.
+
 """
-
-# MUST set this BEFORE any chromadb imports
-import os
-
-os.environ["ANONYMIZED_TELEMETRY"] = "False"
 
 import argparse
 
@@ -16,6 +12,7 @@ from src.query import query_rag
 from src.validate_environment import validate_environment
 
 
+# argparse gives us basic cli features for arguments out of the box
 def parse_args():
     """Parse command line arguments."""
 

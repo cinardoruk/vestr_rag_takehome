@@ -2,14 +2,30 @@
 
 ![RAG_architecture.png](./RAG_architecture.png)
 
-A hybrid RAG (Retrieval-Augmented Generation) system combining BM25 keyword search and vector embeddings for enhanced semantic retrieval on CNN/DailyMail articles.
+A hybrid RAG (Retrieval-Augmented Generation) system combining BM25 keyword search and vector embeddings for enhanced semantic retrieval on the [HF CNN/DailyMail articles dataset](https://huggingface.co/datasets/abisee/cnn_dailymail).
 
 ## Features
 
 - **Hybrid Search**: BM25 + vector embeddings with RRF/weighted fusion
-- **LLM-Generated Metadata**: Automatic keyword extraction per article
-- **Local Inference**: Runs entirely on Ollama (no API costs)
-- **Flexible Retrieval**: Choose between hybrid, BM25-only, or vector-only search
+- **LLM-Generated Metadata**: Automatic LLM keyword extraction per article
+- **Local Inference**: Runs entirely on Ollama
+- **Flexible Retrieval**: Choose between rrf, weighted, BM25-only, or vector-only search
+
+## Limitations - Future Direction
+
+The following should be considered. Each of these require research, implementation and tinkering.
+
+- Benchmarking: Just as we have loss functions in ANN training, we need a means to measure improvement after every change to the system. A RAG system needs to be tailored to the application and knowledgebase at hand, and there are many steps in both indexing and retrieval. New methods are invented in research all the time so it's necessary to continually try these out for the potential performance improvements and cost savings with promising. RAGAS seems good to try.
+- Remove Langchain. Chromadb and Ollama can be directly used through their Python libraries without getting into the extra complexity of Langchain's abstractions. If APIs will be used instead of local inference, the same applies.
+- Set up a system for storing all user queries and responses, as well as user feedback to score the responses.
+- The dataset is missing dates for the news articles. Including the dates in the metadata is necessary for a knowledgebase of news articles.
+- Chunking: LangChain's RecursiveCharacterTextSplitter is good for splitting text into paragraphs, but it could be better to try Small2Big or LLM-powered chunking.
+- Indexing: Addition of Knowledge Graph indexing alongside vectorization and BM25 would be good for queries where relationships between different entities are important.
+- Query Classification: some queries may not need retrieval. Detecting these and routing them directly to the main generator LLM would save compute and token.
+- Retrieval: HyDE (generating pseudo documents from the query and using that to enhance retrieval) could be worth a try
+- Reranking: After producing the ranked context document list, there are various methods to check the produced documents using LLMs fine-tuned for this and rerank them as necessary.
+- Repacking
+- Summarization
 
 ## Prerequisites
 
@@ -19,9 +35,10 @@ A hybrid RAG (Retrieval-Augmented Generation) system combining BM25 keyword sear
 
 ## Setup
 
-### Automated Setup (Recommended)
+### Automated Setup (Linux/macOS)
 
 Run the setup script to automatically install all dependencies:
+Tested on Linux, but not on macOS.
 
 ```bash
 ./setup.sh
@@ -62,6 +79,18 @@ python data/getdata.py
 # 6. Validate environment
 python start.py setup
 ```
+
+### ChromaDB Telemetry Issue
+
+ChromaDB has an opt-out telemetry feature. In this version of ChromaDB, it's bugged so a bunch of error messages are generated every time it tries to use PostHog. The native way for disabling telemetry through an environment variable also does not work, so it's necessary to directly edit the source code after pip installing it.
+
+Use this script to do the edit:
+
+```bash
+python fix_chromadb_telemetry.py
+```
+
+The script modifies ChromaDB's source code in .venv/ to replace the call to PostHog with a `pass`.
 
 ## Usage
 
@@ -151,6 +180,10 @@ pytest tests/test_chunking.py
 rm -rf ./chroma_db ./bm25_index.pkl
 python start.py consume --test
 ```
+
+## License
+
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**.
 
 ## References
 

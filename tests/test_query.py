@@ -1,11 +1,15 @@
 import pytest
+from src.query import generate_response
+from langchain_ollama import ChatOllama
 
-from src.query import get_context_from_chroma
 
+def test_generate_response_basic():
+    """Test that generate_response returns a string."""
+    llm = ChatOllama(model="llama3.2", temperature=0.3)
+    query = "What is the capital of France?"
+    context = "France is a country in Europe. Paris is the capital city of France."
 
-def test_context_generation():
-    """Test EmbeddingConfig with default values."""
-    pass
-    # result = get_context_from_chroma("d")
-    # assert config.model == "nomic-embed-text"
-    # assert config.base_url == "http://localhost:11434"
+    result = generate_response(llm, query, context)
+
+    assert isinstance(result, str)
+    assert len(result) > 0
